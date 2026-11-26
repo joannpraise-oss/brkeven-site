@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Reset your password · BRK EVEN</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/lib/ui.css">
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+</head>
+<body class="auth-page">
+<header class="auth-top"><a class="logo" href="https://brkeven.com">BRK<span>—</span>EVEN</a></header>
+<main class="auth">
+  <div class="auth-card">
+    <h1>Reset your password</h1>
+    <p class="lede">We’ll email you a link to choose a new one.</p>
+    <form id="form" novalidate>
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <div class="captcha" id="captcha"></div>
+      <button class="primary" type="submit" id="submit">Send reset link</button>
+    </form>
+    <p class="message" id="message" role="status"></p>
+    <div class="links"><a href="/sign-in/">Back to sign in</a></div>
+  </div>
+</main>
+<script type="module">
+  import { supabase } from "/lib/supabase.js";
+  import { mountTurnstile } from "/lib/turnstile.js";
+
+  const $ = (id) => document.getElementById(id);
+  const captcha = await mountTurnstile($("captcha"));
+
+  $("form").onsubmit = async (event) => {
+    event.preventDefault();
+    $("submit").disabled = true;
+    const { error } = await supabase.auth.resetPasswordForEmail($("email").value.trim(), {
+      redirectTo: `${location.origin}/reset-password/`,
+      captchaToken: captcha.token(),
+    });
+    captcha.reset();
+    $("submit").disabled = false;
+    // Never says whether the email has an account.
+    $("message").className = `message ${error ? "error" : "ok"}`;
+    $("message").textContent = error
+      ? "We couldn’t send it right now. Wait a minute and try again."
+      : "If that email has an account, we’ve sent a reset link.";
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+/* Shared by the sign-in pages and the app: the app's dark tokens, forms, dialogs, the Feedback
+   button and the 👍/👎 controls. The app page keeps its own layout styles inline. */
+:root{
+  --paper:#172337;
+  --card:#212E47;
+  --ink:#FBFAF7;
+  --ink-soft:rgba(251,250,247,.64);
+  --line:rgba(251,250,247,.14);
+  --night:#0D1627;
+  --accent:#DAB66E;
+  --accent-ink:#172337;
+  --good-bright:#6FCB7C;
+  --bad-bright:#FF6B6B;
+  --neon-blue-bright:#7C97FF;
+  --font-display:'Archivo','Arial Black',sans-serif;
+  --font-body:'IBM Plex Sans',system-ui,sans-serif;
+  --font-mono:'IBM Plex Mono','Courier New',monospace;
+  color-scheme:dark;
+}
+
+/* ---------- sign-in pages ---------- */
+body.auth-page *,body.auth-page *::before,body.auth-page *::after,dialog,dialog *{box-sizing:border-box}
+body.auth-page{
+  margin:0;min-height:100vh;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:16px;line-height:1.6;
+  display:flex;flex-direction:column;
+}
+.auth-top{padding:18px clamp(16px,5vw,64px);border-bottom:1px solid var(--line)}
+.auth-top .logo{font-family:var(--font-display);font-weight:900;font-size:1rem;text-decoration:none;color:var(--ink)}
+.auth-top .logo span{color:var(--neon-blue-bright)}
+main.auth{
+  width:100%;max-width:420px;margin:clamp(28px,8vh,72px) auto 48px;padding-inline:16px;
+}
+.auth-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(20px,4vw,32px)}
+main.auth .eyebrow{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--neon-blue-bright);margin:0 0 .6em}
+main.auth h1{font-family:var(--font-display);font-weight:800;font-size:clamp(1.6rem,4vw,2rem);line-height:1.1;margin:0 0 .8em;text-wrap:balance}
+main.auth .lede{color:var(--ink-soft);font-size:.92rem;margin:-.4em 0 1.4em}
+
+/* ---------- form controls (both) ---------- */
+.ui label,main.auth label{
+  display:block;font-family:var(--font-mono);font-size:.68rem;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--ink-soft);margin:18px 0 .6em;
+}
+.ui label .opt,main.auth label .opt{text-transform:none;letter-spacing:0;font-family:var(--font-body);font-size:.78rem}
+.ui input:not([type=checkbox]):not([type=radio]),.ui textarea,.ui select,
+main.auth input:not([type=checkbox]),dialog textarea,dialog input[type=text]{
+  width:100%;font-family:var(--font-body);font-size:.95rem;color:var(--ink);
+  background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:.75em .85em;outline:none;
+}
+.ui textarea,dialog textarea{resize:vertical}
+.ui input:focus,.ui textarea:focus,.ui select:focus,main.auth input:focus,dialog textarea:focus,dialog input:focus{
+  border-color:var(--neon-blue-bright);box-shadow:0 0 0 3px rgba(124,151,255,.15);
+}
+.ui input[type=file]{padding:.55em .7em;font-size:.85rem}
+main.auth button,dialog button,.ui-btn{
+  font-family:var(--font-body);font-weight:600;font-size:.88rem;border-radius:6px;padding:.7em 1em;
+  border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;
+}
+main.auth button:hover,dialog button:hover,.ui-btn:hover{border-color:var(--ink)}
+main.auth button.primary,dialog button.primary{
+  background:var(--accent);border-color:var(--accent);color:var(--accent-ink);
+}
+main.auth button.primary{width:100%;margin-top:22px;padding:.8em 1em}
+main.auth button.primary:hover,dialog button.primary:hover{background:#c9a35e}
+main.auth button:disabled,.ui button:disabled{opacity:.5;cursor:not-allowed}
+main.auth button:focus-visible,dialog button:focus-visible,.ui button:focus-visible,.ui-btn:focus-visible,
+main.auth a:focus-visible{outline:2px solid var(--neon-blue-bright);outline-offset:2px}
+main.auth .google{width:100%;display:flex;gap:10px;justify-content:center;align-items:center;background:var(--ink);color:var(--paper);border-color:var(--ink)}
+main.auth .google:hover{background:#e9e7e1}
+main.auth .google svg{width:18px;height:18px}
+.divider{display:flex;align-items:center;gap:12px;color:var(--ink-soft);margin:22px 0 4px;font-size:.8rem}
+.divider::before,.divider::after{content:"";flex:1;border-top:1px solid var(--line)}
+.checkbox{display:flex!important;gap:10px;align-items:flex-start;margin-top:18px!important;
+  font-family:var(--font-body)!important;font-size:.88rem!important;letter-spacing:0!important;text-transform:none!important;color:var(--ink)!important}
+.checkbox input{margin-top:4px;accent-color:var(--accent)}
+.links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;font-size:.86rem}
+main.auth a,.ui a{color:var(--ink)}
+.message{margin:16px 0 0;font-size:.88rem;min-height:1.2em}
+.message:empty{margin:0;min-height:0}
+.message.error{color:var(--bad-bright)}
+.message.ok{color:var(--good-bright)}
+.captcha{margin-top:18px;min-height:65px}
+.captcha[hidden]{display:none}
+main.auth .secondary{margin-top:10px;width:100%}
+
+/* ---------- account bar (app header) ---------- */
+.account{display:flex;align-items:center;gap:12px;font-size:.84rem;color:var(--ink-soft);min-width:0}
+.account .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:22ch}
+.account button{font:inherit;font-weight:600;color:var(--ink);background:none;border:1px solid var(--line);border-radius:5px;padding:.35em .8em;cursor:pointer}
+.account button:hover{border-color:var(--ink)}
+
+/* ---------- 👍/👎 on drafts ---------- */
+.rate{display:flex;gap:8px;align-items:center;padding:12px 14px 0}
+.rate button{font-size:1rem;line-height:1;padding:.45em .6em;border-radius:6px;border:1px solid var(--line);background:none;cursor:pointer}
+.rate button:hover{border-color:var(--ink)}
+.rate button[aria-pressed=true]{border-color:var(--accent);background:rgba(218,182,110,.14)}
+.rate .message{margin:0;font-size:.8rem;color:var(--ink-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 14px}
+.chips:empty{padding:0 0 14px}
+.chips button{font:inherit;font-size:.8rem;color:var(--ink);padding:.3em .8em;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer}
+.chips button:hover{border-color:var(--ink)}
+.chips input{flex:1 1 160px;font:inherit;font-size:.85rem;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:.4em .6em}
+
+/* ---------- Feedback button and dialogs ---------- */
+.feedback-button{
+  position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;
+  font-family:var(--font-body);font-weight:600;font-size:.84rem;color:var(--accent-ink);
+  background:var(--accent);border:none;border-radius:999px;padding:.65em 1.1em;cursor:pointer;
+  box-shadow:0 10px 24px -8px rgba(0,0,0,.5);
+}
+.feedback-button:hover{background:#c9a35e}
+dialog{
+  border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);
+  font-family:var(--font-body);max-width:460px;width:calc(100% - 32px);padding:clamp(18px,4vw,24px);
+}
+dialog::backdrop{background:rgb(5 10 20 / .6)}
+dialog h2{font-family:var(--font-display);font-size:1.25rem;margin:0 0 .6em}
+dialog label,dialog p{font-size:.9rem;margin:14px 0 8px;display:block}
+.dialog-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.price-options{display:grid;gap:6px;margin-top:8px}
+.price-options label{display:flex;gap:8px;margin:0;align-items:center}
+.price-options input{accent-color:var(--accent)}

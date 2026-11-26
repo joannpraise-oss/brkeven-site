@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Signing in · BRK EVEN</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/lib/ui.css">
+</head>
+<body class="auth-page">
+<header class="auth-top"><a class="logo" href="https://brkeven.com">BRK<span>—</span>EVEN</a></header>
+<main class="auth">
+  <div class="auth-card">
+    <h1 id="title">Signing you in…</h1>
+    <p class="message" id="message" role="status"></p>
+  </div>
+</main>
+<script type="module">
+  // Both the email-confirmation link and the return from Google land here with ?code=...
+  // supabase-js exchanges it for a session as the client loads.
+  import { api } from "/lib/api.js";
+  import { APP_HOME, supabase } from "/lib/supabase.js";
+
+  const params = new URLSearchParams(location.search);
+  const { data } = await supabase.auth.getSession();
+
+  if (!data.session) {
+    // A confirmation link opened in another browser can't finish the exchange, but the email is
+    // still confirmed, so signing in works.
+    const failed = params.get("error") || params.get("error_code");
+    document.getElementById("title").textContent = failed ? "That link didn’t work" : "Email confirmed";
+    document.getElementById("message").innerHTML = failed
+      ? 'The link has expired or was already used. <a href="/sign-in/">Sign in</a> or ask for a new one.'
+      : 'Your email is confirmed. <a href="/sign-in/">Sign in to continue</a>.';
+  } else {
+    const me = await api("/me");
+    location.replace(me.ok && !me.body.onboarded ? "/welcome/" : APP_HOME);
+  }
+</script>
+</body>
+</html>

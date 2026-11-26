@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Choose a new password · BRK EVEN</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/lib/ui.css">
+</head>
+<body class="auth-page">
+<header class="auth-top"><a class="logo" href="https://brkeven.com">BRK<span>—</span>EVEN</a></header>
+<main class="auth">
+  <div class="auth-card">
+    <h1>Choose a new password</h1>
+    <form id="form" novalidate hidden>
+      <label for="password">New password <span class="opt">(at least 8 characters)</span></label>
+      <input id="password" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="again">New password again</label>
+      <input id="again" type="password" autocomplete="new-password" minlength="8" required>
+      <button class="primary" type="submit" id="submit">Save password</button>
+    </form>
+    <p class="message" id="message" role="status">Checking your link…</p>
+  </div>
+</main>
+<script type="module">
+  import { APP_HOME, supabase } from "/lib/supabase.js";
+
+  const $ = (id) => document.getElementById(id);
+  const say = (text, kind = "error") => { $("message").textContent = text; $("message").className = `message ${kind}`; };
+
+  // The reset link signs the user in for this one purpose (supabase-js exchanges ?code=... on load).
+  const { data } = await supabase.auth.getSession();
+  if (data.session) {
+    $("form").hidden = false;
+    say("", "");
+  } else {
+    $("message").innerHTML = 'This link has expired or was already used. <a href="/forgot-password/">Ask for a new one</a>.';
+  }
+
+  $("form").onsubmit = async (event) => {
+    event.preventDefault();
+    const password = $("password").value;
+    if (password.length < 8) return say("Use at least 8 characters.");
+    if (password !== $("again").value) return say("The two passwords don’t match.");
+    $("submit").disabled = true;
+    const { error } = await supabase.auth.updateUser({ password });
+    $("submit").disabled = false;
+    if (error?.code === "same_password") return say("That’s your current password. Choose a new one.");
+    if (error?.code === "weak_password") return say("That password is too easy to guess. Try a longer one.");
+    if (error) return say("We couldn’t save it. Please try again.");
+    say("Password saved. Taking you to BRK EVEN…", "ok");
+    setTimeout(() => location.replace(APP_HOME), 800);
+  };
+</script>
+</body>
+</html>

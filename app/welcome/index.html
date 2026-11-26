@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Welcome · BRK EVEN</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/lib/ui.css">
+</head>
+<body class="auth-page">
+<header class="auth-top"><a class="logo" href="https://brkeven.com">BRK<span>—</span>EVEN</a></header>
+<main class="auth">
+  <!-- Shown once, to Google sign-ups (onboarded_at is NULL): Google can't carry the sign-up checkbox. -->
+  <div class="auth-card">
+    <p class="eyebrow">You’re in</p>
+    <h1>Welcome to BRK EVEN</h1>
+    <form id="form">
+      <label for="name">Your name</label>
+      <input id="name" type="text" autocomplete="name" maxlength="100">
+      <label class="checkbox">
+        <input id="updates" type="checkbox">
+        <span>Email me product updates, including when paid plans launch.</span>
+      </label>
+      <button class="primary" type="submit" id="submit">Continue</button>
+    </form>
+    <p class="message" id="message" role="status"></p>
+  </div>
+</main>
+<script type="module">
+  import { APP_HOME, requireUser, supabase } from "/lib/supabase.js";
+
+  const $ = (id) => document.getElementById(id);
+  const user = await requireUser();
+  const { data: profile } = await supabase.from("profiles").select("name, onboarded_at").eq("user_id", user.id).single();
+  if (profile?.onboarded_at) location.replace(APP_HOME);
+  $("name").value = profile?.name ?? "";
+
+  $("form").onsubmit = async (event) => {
+    event.preventDefault();
+    $("submit").disabled = true;
+    // Only name, marketing_opt_in and onboarded_at are writable by users (column grants);
+    // a trigger stamps marketing_opt_in_at.
+    const { error } = await supabase.from("profiles").update({
+      name: $("name").value.trim() || null,
+      marketing_opt_in: $("updates").checked,
+      onboarded_at: new Date().toISOString(),
+    }).eq("user_id", user.id);
+    $("submit").disabled = false;
+    if (error) {
+      $("message").className = "message error";
+      $("message").textContent = "We couldn’t save that. Please try again.";
+      return;
+    }
+    location.replace(APP_HOME);
+  };
+</script>
+</body>
+</html>

@@ -1,10 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-auth="pending">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BRK EVEN</title>
+<link rel="stylesheet" href="/lib/ui.css">
 <style>
+  /* Signed-in only: hidden until the session check passes (or sends the visitor to /sign-in/). */
+  html[data-auth="pending"] body{visibility:hidden}
   /* Layout concept: a six-stage workflow spine (Connect → Diagnose →
      Strategize → Create → Analyze → AI Visibility) as an operable tab
      strip over one content stage; each panel leads with its one key
@@ -215,6 +218,41 @@
   .asset-tile.a2{background:linear-gradient(135deg,#10140A,#2E8B3D)}
   .asset-tile.a3{background:linear-gradient(135deg,#DAB66E,#B8923E);color:#172337}
   .asset-tile.a4{background:linear-gradient(135deg,#52514A,#15161C)}
+  .create-form{max-width:760px}
+  .create-form .field-grid{margin-bottom:0;row-gap:0}
+  .create-form.ui label{margin-top:0}
+  .create-form .field{margin-bottom:16px}
+  .create-form .field.full{grid-column:1/-1}
+  .create-form .field[hidden]{display:none}
+  .create-form .hint{font-size:.78rem;color:var(--ink-soft);margin-top:.45em}
+  .create-form fieldset{border:none;margin:0;padding:0;min-width:0}
+  .create-form fieldset[hidden]{display:none}
+  .create-form legend{
+    font-family:var(--font-mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--neon-blue-bright);padding:0;margin:0 0 16px;float:left;width:100%;
+  }
+  .create-form legend + *{clear:both}
+  .create-form legend .opt{font-family:var(--font-body);text-transform:none;letter-spacing:0;color:var(--ink-soft)}
+  .create-form .section{border-top:1px solid var(--line);padding-top:18px;margin-top:6px}
+  .photo-status{font-size:.82rem;color:var(--ink-soft);margin-top:.5em}
+  .photo-status.error{color:var(--bad-bright)}
+  .photo-status.ok{color:var(--good-bright)}
+  .quota-line{font-size:.9rem;color:var(--ink);margin:4px 0 12px;display:flex;align-items:center;gap:.6em}
+  .quota-line::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0}
+  .quota-line:empty{display:none}
+  .create-status{font-size:.88rem;margin-top:12px}
+  .create-status:empty{display:none}
+  .create-status.error{color:var(--bad-bright)}
+  .create-status.ok{color:var(--good-bright)}
+  .drafts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:clamp(20px,3vw,28px)}
+  .drafts:empty{display:none}
+  .draft{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+  .draft img{width:100%;display:block;aspect-ratio:4/5;object-fit:cover;background:var(--night)}
+  .draft .meta{padding:12px 14px 0;font-size:.84rem;color:var(--ink-soft)}
+  .draft .meta .fmt{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--neon-blue-bright)}
+  .draft .meta p{margin:.35em 0 0;color:var(--ink)}
+  .draft .actions{padding:10px 14px 0;font-size:.8rem}
+  .draft .actions a{color:var(--ink-soft)}
 
   /* analyze */
   .analyze-form{max-width:640px}
@@ -224,17 +262,19 @@
     display:block;font-family:var(--font-mono);font-size:.68rem;letter-spacing:.07em;
     text-transform:uppercase;color:var(--ink-soft);margin-bottom:.6em;
   }
-  .field input,.field select{
+  .field input,.field select,.field textarea{
     width:100%;font-family:var(--font-body);font-size:.95rem;color:var(--ink);
     background:var(--paper);border:1px solid var(--line);border-radius:6px;
     padding:.75em .85em;outline:none;
   }
-  .field input:focus,.field select:focus{border-color:var(--neon-blue-bright);box-shadow:0 0 0 3px rgba(124,151,255,.15)}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--neon-blue-bright);box-shadow:0 0 0 3px rgba(124,151,255,.15)}
+  .field textarea{resize:vertical;line-height:1.5}
   .analyze-btn{width:100%;justify-content:center;font-size:.9rem;padding:.8em 1em;margin-top:4px}
   .field-error{display:none;color:var(--bad-bright);font-size:.82rem;margin-top:10px}
   .field-error.show{display:block}
 
   .analyze-results{margin-top:clamp(20px,3vw,28px);display:flex;flex-direction:column;gap:16px}
+  .analyze-results[hidden]{display:none}
   .results-top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
   .results-top h3{font-size:1.15rem}
   .campaign-tag{font-family:var(--font-mono);font-size:.78rem;letter-spacing:.06em;color:var(--neon-blue-bright)}
@@ -276,7 +316,9 @@
   footer a{font-weight:600;color:var(--ink)}
 
   @media (max-width:760px){
-    .grid-2,.grid-3{grid-template-columns:1fr}
+    .grid-2,.grid-3,.field-grid{grid-template-columns:1fr}
+    .nav-row .back-link,.account .who{display:none}
+    .account{margin-left:auto}
     .panel-head{flex-direction:column}
     .app-shell{grid-template-columns:1fr;border-top:none;padding-top:0}
     .sidebar{
@@ -285,7 +327,7 @@
       scrollbar-width:thin;
     }
     .tab{
-      white-space:nowrap;flex-shrink:0;border-left:none;border-bottom:3px solid transparent;
+      width:auto;white-space:nowrap;flex-shrink:0;border-left:none;border-bottom:3px solid transparent;
       border-radius:5px 5px 0 0;
     }
     .tab[aria-selected="true"]{border-left-color:transparent;border-bottom-color:var(--accent)}
@@ -301,6 +343,7 @@
   <div class="nav-row">
     <a class="logo" href="https://brkeven.com">BRK<span>—</span>EVEN</a>
     <a class="back-link" href="https://brkeven.com/lab">← Back to the Lab</a>
+    <div class="account"><span class="who" id="who"></span><button type="button" id="sign-out">Sign out</button></div>
   </div>
 </header>
 
@@ -331,7 +374,7 @@
       </button>
       <button class="tab" role="tab" id="tab-create" aria-controls="panel-create" aria-selected="false" tabindex="-1" data-slug="create">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l1.8 4.6L18 9.5l-4.2 1.9L12 16l-1.8-4.6L6 9.5l4.2-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></svg>
-        <span class="n">04</span> Create
+        <span class="n">04</span> Create <span class="live-dot" title="Live today" aria-hidden="true"></span>
       </button>
       <button class="tab" role="tab" id="tab-analyze" aria-controls="panel-analyze" aria-selected="false" tabindex="-1" data-slug="analyze">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M12 20V4M20 20v-7" stroke-linecap="round"/></svg>
@@ -459,17 +502,121 @@
     <section id="panel-create" role="tabpanel" aria-labelledby="tab-create" hidden>
       <div class="panel-head">
         <div>
-          <h2>Assets built for the plan, not generic templates.</h2>
-          <p class="sub">The brief below was generated from action 03 above; drafts come back for your review before anything publishes.</p>
+          <h2>Ad images built from your brief.</h2>
+          <p class="sub">Describe the brand and what you’re promoting. Each run makes one draft per angle (or 3 without angles) for you to review; nothing publishes.</p>
         </div>
+        <span class="chip chip-live">Live today</span>
       </div>
-      <div class="brief-box" data-reveal>brief: 15s vertical video, UGC style, "come back to your cart" retarget hook, plus 2 static image variants for the same audience</div>
-      <div class="grid-auto" style="margin-top:14px" data-reveal-group>
-        <div class="asset-tile a1" data-reveal><span>Video draft — hook + CTA</span></div>
-        <div class="asset-tile a2" data-reveal><span>Image draft — cart reminder</span></div>
-        <div class="asset-tile a3" data-reveal><span>Image draft — social proof</span></div>
-        <div class="asset-tile a4" data-reveal><span>Caption + hashtag set</span></div>
-      </div>
+
+      <form class="card create-form ui" id="cr-form" novalidate>
+        <fieldset>
+          <legend>Brand</legend>
+          <div class="field-grid">
+            <div class="field">
+              <label for="cr-brand">Brand name *</label>
+              <input id="cr-brand" type="text" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="cr-offer-type">What you’re promoting</label>
+              <select id="cr-offer-type">
+                <option value="physical_product">A physical product</option>
+                <option value="service">A service</option>
+                <option value="content">Content (a book, show, post…)</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="cr-offer">The offer *</label>
+              <input id="cr-offer" type="text" maxlength="300" required placeholder="e.g. Allergen-free brownie mix">
+            </div>
+            <div class="field">
+              <label for="cr-audience">Audience *</label>
+              <input id="cr-audience" type="text" maxlength="300" required placeholder="e.g. Parents of kids with food allergies">
+            </div>
+            <div class="field">
+              <label for="cr-voice">Brand voice *</label>
+              <input id="cr-voice" type="text" maxlength="300" required placeholder="e.g. Warm, reassuring, a little playful">
+            </div>
+            <div class="field full">
+              <label for="cr-colors">Brand colors <span class="opt">(optional, comma-separated)</span></label>
+              <input id="cr-colors" type="text" maxlength="200" placeholder="e.g. #DAB66E, deep navy">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="section">
+          <legend>This run</legend>
+          <div class="field">
+            <label for="cr-brief">Brief *</label>
+            <textarea id="cr-brief" rows="3" maxlength="2000" required placeholder="What should these images do, and for whom?"></textarea>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label for="cr-goal">Goal <span class="opt">(optional)</span></label>
+              <select id="cr-goal">
+                <option value="">No preference</option>
+                <option value="awareness">Awareness</option>
+                <option value="sales">Sales</option>
+                <option value="launch">Launch</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cr-platform">Platform <span class="opt">(optional)</span></label>
+              <select id="cr-platform">
+                <option value="">No preference</option>
+                <option value="instagram">Instagram</option>
+                <option value="tiktok">TikTok</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="cr-angles">Angles <span class="opt">(optional: one per line, up to 5; each makes one image)</span></label>
+            <textarea id="cr-angles" rows="3" placeholder="e.g. Safe for school lunches&#10;Tastes like the real thing"></textarea>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label for="cr-text-choice">Text on the image</label>
+              <select id="cr-text-choice">
+                <option value="none">No text</option>
+                <option value="suggest">Suggest a short line</option>
+                <option value="own">Use my words</option>
+              </select>
+            </div>
+            <div class="field" id="cr-text-mode-field" hidden>
+              <label for="cr-text-mode">How the text is added</label>
+              <select id="cr-text-mode">
+                <option value="overlay">Leave space; I’ll add it later</option>
+                <option value="rendered">Draw it into the image (5 words max)</option>
+              </select>
+            </div>
+            <div class="field full" id="cr-own-text-field" hidden>
+              <label for="cr-own-text">Your words <span class="opt">(up to 12 words, same line on every image)</span></label>
+              <input id="cr-own-text" type="text" maxlength="120">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="section" id="cr-product-fields">
+          <legend>Product photo <span class="opt">(optional)</span></legend>
+          <div class="field-grid">
+            <div class="field">
+              <label for="cr-photo">Photo of the product</label>
+              <input id="cr-photo" type="file" accept="image/*">
+              <p class="photo-status" id="cr-photo-status" role="status">Drafts show your real product, label and all. We remove location data from the photo.</p>
+            </div>
+            <div class="field">
+              <label for="cr-size">Real size <span class="opt">(optional)</span></label>
+              <input id="cr-size" type="text" maxlength="100" placeholder="e.g. 8 fl oz bottle, about 7 in tall">
+              <p class="hint">So images show it to scale.</p>
+            </div>
+          </div>
+        </fieldset>
+
+        <p class="quota-line" id="cr-quota" aria-live="polite"></p>
+        <button type="submit" class="btn primary analyze-btn" id="cr-run">Generate drafts</button>
+        <p class="create-status" id="cr-status" role="status"></p>
+      </form>
+
+      <div class="drafts" id="cr-drafts" aria-live="polite"></div>
     </section>
 
     <!-- 5 ANALYZE -->
@@ -590,7 +737,7 @@
 </main>
 
 <footer class="wrap">
-  <span>BRK EVEN's Analyze stage is live today — Connect, Diagnose, Strategize, Create, and AEO/GEO are still in development.</span>
+  <span>BRK EVEN's Create and Analyze stages are live today — Connect, Diagnose, Strategize, and AEO/GEO are still in development.</span>
   <a href="https://brkeven.com/lab">← Back to the Lab</a>
 </footer>
 
@@ -689,7 +836,6 @@
 
 
   var missingEl = document.getElementById('az-missing');
-  var API_URL = 'https://agentic-marketing-system-production.up.railway.app/analyze_campaign';
   var LABEL = runBtn.textContent;
 
   function fillList(el, items){
@@ -707,6 +853,7 @@
     if(code === 'ai_busy' || status === 503) return 'The analysis engine is busy right now. Try again in about 30 seconds.';
     if(status === 504) return 'The analysis took too long. Please try again.';
     if(status === 400 || status === 422) return (body && typeof body.detail === 'string') ? body.detail : 'Check the numbers you entered and try again.';
+    if(status === 429 || status === 409) return (body && typeof body.detail === 'string') ? body.detail : 'Too many requests. Wait a moment and try again.';
     return 'Something went wrong on our side. Please try again in a moment.';
   }
   function animateConfidence(pct){
@@ -733,12 +880,10 @@
 
     runBtn.disabled = true;
     runBtn.textContent = 'Analyzing…';
-    fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    window.brkevenApi('/analyze_campaign', { method: 'POST', json: payload })
       .then(function(res){
-        return res.json().catch(function(){ return null; }).then(function(body){
-          if(!res.ok) throw { status: res.status, body: body };
-          return body;
-        });
+        if(!res.ok) throw { status: res.status, body: res.body };
+        return res.body;
       })
       .then(function(data){
         campaignTag.textContent = 'CAMPAIGN #' + data.campaign_id;
@@ -759,6 +904,193 @@
       .then(function(){ runBtn.disabled = false; runBtn.textContent = LABEL; });
   });
 })();
+</script>
+<script type="module">
+  // Signed-in app: the session check, the account bar, the Create tab and feedback. The Analyze
+  // script above calls the API through window.brkevenApi, so every call carries the login token.
+  import { api, errorMessage } from "/lib/api.js";
+  import { mountFeedbackButton, ratingControls, showQuotaSurvey } from "/lib/feedback.js";
+  import { quotaLine, runSize } from "/lib/quota.js";
+  import { requireUser, signOut } from "/lib/supabase.js";
+
+  window.brkevenApi = api;
+  const $ = (id) => document.getElementById(id);
+
+  await requireUser();
+  const me = await api("/me");
+  if (me.ok && !me.body.onboarded) {
+    location.replace("/welcome/");
+    await new Promise(() => {}); // the page is leaving
+  }
+  document.documentElement.dataset.auth = "ready";
+
+  $("who").textContent = me.body.name || me.body.email || "";
+  $("sign-out").onclick = () => signOut();
+  mountFeedbackButton("app");
+
+  // ---------- Create ----------
+  const MAX_ANGLES = 5;
+  const MAX_ANGLE_CHARS = 60;
+  const BRAND_KEY = "brkeven.brand";
+  const BRAND_FIELDS = ["cr-brand", "cr-offer-type", "cr-offer", "cr-audience", "cr-voice", "cr-colors"];
+
+  let used = me.body.free_images_used ?? 0;
+  const limit = me.body.free_images_limit ?? 0;
+  const freePlan = (me.body.plan ?? "free") === "free";
+  let photoPath = null;
+  let busy = false;
+
+  const status = (text, kind = "error") => { $("cr-status").textContent = text; $("cr-status").className = `create-status ${kind}`; };
+  const angles = () => $("cr-angles").value.split("\n").map((a) => a.trim()).filter(Boolean);
+
+  // The brand rarely changes between runs, so this browser remembers it.
+  try {
+    const saved = JSON.parse(localStorage.getItem(BRAND_KEY) || "{}");
+    for (const id of BRAND_FIELDS) if (typeof saved[id] === "string") $(id).value = saved[id];
+  } catch { /* nothing saved, or storage blocked */ }
+  const rememberBrand = () => {
+    try { localStorage.setItem(BRAND_KEY, JSON.stringify(Object.fromEntries(BRAND_FIELDS.map((id) => [id, $(id).value])))); }
+    catch { /* private window: not remembered */ }
+  };
+
+  function refresh() {
+    const isProduct = $("cr-offer-type").value === "physical_product";
+    $("cr-product-fields").hidden = !isProduct;
+    const choice = $("cr-text-choice").value;
+    $("cr-text-mode-field").hidden = choice === "none";
+    $("cr-own-text-field").hidden = choice !== "own";
+
+    let canRun = true;
+    if (!me.ok) {
+      $("cr-quota").textContent = "We couldn’t load your free images. Refresh to try again.";
+      canRun = false;
+    } else if (freePlan) {
+      const line = quotaLine(used, limit, Math.min(runSize(angles()), MAX_ANGLES));
+      $("cr-quota").textContent = line.text;
+      canRun = line.canRun;
+    } else {
+      $("cr-quota").textContent = "";
+    }
+    $("cr-run").disabled = busy || !canRun;
+  }
+  for (const id of ["cr-offer-type", "cr-text-choice"]) $(id).addEventListener("change", refresh);
+  $("cr-angles").addEventListener("input", refresh);
+  refresh();
+
+  $("cr-photo").addEventListener("change", async () => {
+    const file = $("cr-photo").files[0];
+    photoPath = null;
+    const photoStatus = $("cr-photo-status");
+    if (!file) return;
+    busy = true; refresh();
+    photoStatus.className = "photo-status";
+    photoStatus.textContent = "Uploading and checking your photo…";
+    const form = new FormData();
+    form.append("file", file);
+    const resp = await api("/creative/product-photo", { method: "POST", form });
+    busy = false; refresh();
+    if (!resp.ok) {
+      photoStatus.className = "photo-status error";
+      photoStatus.textContent = errorMessage(resp);
+      $("cr-photo").value = "";
+      return;
+    }
+    photoPath = resp.body.product_photo_path;
+    const warnings = (resp.body.warnings ?? []).map((w) => w.message).join(" ");
+    photoStatus.className = "photo-status ok";
+    photoStatus.textContent = `Photo ready.${warnings ? ` ${warnings}` : ""}`;
+  });
+
+  function problem() {
+    for (const [id, name] of [["cr-brand", "a brand name"], ["cr-offer", "the offer"], ["cr-audience", "the audience"],
+                              ["cr-voice", "the brand voice"], ["cr-brief", "a brief"]]) {
+      if (!$(id).value.trim()) { $(id).focus(); return `Add ${name} first.`; }
+    }
+    const list = angles();
+    if (list.length > MAX_ANGLES) return `Use up to ${MAX_ANGLES} angles.`;
+    if (list.some((a) => a.length > MAX_ANGLE_CHARS)) return `Keep each angle to ${MAX_ANGLE_CHARS} characters.`;
+    if (new Set(list.map((a) => a.toLowerCase())).size !== list.length) return "Each angle needs to be different.";
+    if ($("cr-text-choice").value === "own" && !$("cr-own-text").value.trim()) return "Add your words for the image, or pick another text option.";
+    return null;
+  }
+
+  function payload() {
+    const offerType = $("cr-offer-type").value;
+    const choice = $("cr-text-choice").value;
+    const body = {
+      brief: $("cr-brief").value.trim(),
+      brand: {
+        brand_name: $("cr-brand").value.trim(),
+        voice: $("cr-voice").value.trim(),
+        offer: $("cr-offer").value.trim(),
+        audience: $("cr-audience").value.trim(),
+        colors: $("cr-colors").value.split(",").map((c) => c.trim()).filter(Boolean),
+      },
+      offer_type: offerType,
+      text_choice: choice,
+    };
+    if ($("cr-goal").value) body.goal = $("cr-goal").value;
+    if ($("cr-platform").value) body.platform = $("cr-platform").value;
+    if (angles().length) body.angles = angles();
+    if (choice !== "none") body.text_mode = $("cr-text-mode").value;
+    if (choice === "own") body.on_image_text = $("cr-own-text").value.trim();
+    if (offerType === "physical_product") {
+      if (photoPath) body.product_photo_path = photoPath;
+      if ($("cr-size").value.trim()) body.product_size = $("cr-size").value.trim();
+    }
+    return body;
+  }
+
+  function draftCard(asset) {
+    const card = document.createElement("article");
+    card.className = "draft";
+    const img = Object.assign(document.createElement("img"), { src: asset.file_url, alt: asset.alt_text ?? "", loading: "lazy" });
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const fmt = Object.assign(document.createElement("span"), { className: "fmt", textContent: (asset.format ?? "").replaceAll("_", " ") });
+    meta.append(fmt);
+    if (asset.angle) meta.append(" · ", asset.angle);
+    if (asset.caption) meta.append(Object.assign(document.createElement("p"), { textContent: asset.caption }));
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    actions.append(Object.assign(document.createElement("a"), { href: asset.file_url, target: "_blank", rel: "noopener", textContent: "Open full size" }));
+    card.append(img, meta, actions, ratingControls(asset.id));
+    return card;
+  }
+
+  $("cr-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const issue = problem();
+    if (issue) return status(issue);
+    rememberBrand();
+    busy = true; refresh();
+    $("cr-run").textContent = "Generating…";
+    status("Making your drafts. This takes about a minute; keep this tab open.", "ok");
+    const resp = await api("/creative/generate", { method: "POST", json: payload() });
+    busy = false;
+    $("cr-run").textContent = "Generate drafts";
+
+    if (resp.status === 402 && resp.body.code === "free_quota_used") {
+      used = limit - (resp.body.remaining ?? 0);
+      status(resp.body.detail);
+      if (resp.body.remaining === 0) showQuotaSurvey();
+      return refresh();
+    }
+    if (!resp.ok) {
+      // run_in_progress (409), rate_limited (429), spend_cap_reached (402) and the rest all carry a
+      // caller-safe `detail`.
+      status(errorMessage(resp));
+      return refresh();
+    }
+    used = resp.body.free_images?.used ?? used;
+    const failed = resp.body.failed ?? [];
+    status(failed.length
+      ? `${failed.length} image${failed.length === 1 ? "" : "s"} couldn’t be made: ${failed[0].reason}`
+      : "Done. Rate each draft with 👍 or 👎 so we can make the next ones better.", failed.length ? "error" : "ok");
+    for (const asset of [...resp.body.assets].reverse()) $("cr-drafts").prepend(draftCard(asset));
+    refresh();
+    if (freePlan && used >= limit) showQuotaSurvey();
+  });
 </script>
 
 </body>
